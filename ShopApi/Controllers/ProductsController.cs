@@ -11,12 +11,26 @@ namespace ShopApi.Controllers;
 [Route("api/clothing")]
 public class ProductsController : ControllerBase
 {
+    private const decimal MaxPrice = 1_000_000;
+
+    private static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
+
     private readonly ShopDbContext _db;
-    public ProductsController(ShopDbContext db) => _db = db;
+    private readonly IWebHostEnvironment? _env;
+
+    public ProductsController(ShopDbContext db, IWebHostEnvironment? env = null)
+    {
+        _db = db;
+        _env = env;
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(string? search, int? categoryId, decimal? minPrice, decimal? maxPrice)
     {
+        if (minPrice < 0 || maxPrice < 0) return BadRequest("Цена не может быть отрицательной");
+        if (minPrice > MaxPrice || maxPrice > MaxPrice) return BadRequest($"Цена не может быть больше {MaxPrice:N0}");
+        if (minPrice > maxPrice) return BadRequest("Минимальная цена больше максимальной");
+
         var query = _db.Clothings.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -68,7 +82,10 @@ public class ProductsController : ControllerBase
     private async Task<string?> Apply(Clothing product, ProductRequest r)
     {
         if (string.IsNullOrWhiteSpace(r.Name)) return "Укажите название";
-        if (r.Price <= 0) return "Цена должна быть больше нуля";
+        if (r.Name.Trim().Length > 200) return "Название не длиннее 200 символов";
+        if (r.Price <= 0 || r.Price > MaxPrice) return $"Цена должна быть больше нуля и не больше {MaxPrice:N0}";
+        if (!string.IsNullOrWhiteSpace(r.ImagePath) && !ImageExists(r.ImagePath.Trim()))
+            return "Изображение не найдено. Положите файл в папку wwwroot/images и укажите путь вида /images/hoodie.jpg";
         if (r.StockQuantity < 0) return "Остаток не может быть отрицательным";
         if (r.PackQuantity is <= 0) return "Количество в упаковке должно быть больше нуля";
         if (!await _db.Categories.AnyAsync(c => c.Id == r.CategoryId)) return "Категория не найдена";
@@ -82,6 +99,17 @@ public class ProductsController : ControllerBase
         product.StockQuantity = r.StockQuantity;
         product.IsAvailable = r.IsAvailable;
         return null;
+    }
+
+    private bool ImageExists(string path)
+    {
+        if (!path.StartsWith('/') || path.Length > 260) return false;
+        if (!ImageExtensions.Contains(Path.GetExtension(path).ToLowerInvariant())) return false;
+        if (_env == null) return true;
+
+        var root = Path.GetFullPath(_env.WebRootPath);
+        var file = Path.GetFullPath(Path.Combine(root, path.TrimStart('/')));
+        return file.StartsWith(root + Path.DirectorySeparatorChar) && System.IO.File.Exists(file);
     }
 
     private static IQueryable<object> Project(IQueryable<Clothing> query) => query.Select(c => new

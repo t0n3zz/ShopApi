@@ -33,22 +33,34 @@ public partial class ProductWindow : Window
         PackText.Text = product.PackText;
         RatingText.Text = $"Средняя оценка: {product.AverageRating:F1} / 5";
         DescriptionText.Text = product.Description;
-        if (product.ImageUrl != null)
-            ProductImage.Source = new BitmapImage(new Uri(product.ImageUrl));
+        ProductImage.Source = LoadImage(product.ImageUrl);
 
         ReviewsGrid.ItemsSource = (await _api.GetReviewsAsync(_productId)).Reviews;
     }
 
+    private BitmapImage LoadImage(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) uri = new Uri(ProductModel.NoPhotoUrl);
+        var image = new BitmapImage(uri);
+        image.DownloadFailed += (_, _) => ProductImage.Source = new BitmapImage(new Uri(ProductModel.NoPhotoUrl));
+        return image;
+    }
+
     private async void AddReview_Click(object sender, RoutedEventArgs e)
     {
-        if (!Ui.Ok(await _api.AddReviewAsync(_productId, RatingCombo.SelectedIndex + 1, ReviewBox.Text.Trim()))) return;
+        if (!Ui.Done(await _api.AddReviewAsync(_productId, RatingCombo.SelectedIndex + 1, ReviewBox.Text.Trim()), "Отзыв добавлен")) return;
         ReviewBox.Text = "";
         await LoadAsync();
     }
 
     private async void DeleteReview_Click(object sender, RoutedEventArgs e)
     {
-        if (ReviewsGrid.SelectedItem is not ReviewModel review) return;
-        if (Ui.Ok(await _api.DeleteReviewAsync(review.Id))) await LoadAsync();
+        if (ReviewsGrid.SelectedItem is not ReviewModel review)
+        {
+            Ui.Error("Выберите отзыв в списке");
+            return;
+        }
+        if (!Ui.Confirm($"Удалить отзыв пользователя {review.UserName}?")) return;
+        if (Ui.Done(await _api.DeleteReviewAsync(review.Id), "Отзыв удалён")) await LoadAsync();
     }
 }

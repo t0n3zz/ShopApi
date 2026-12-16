@@ -90,9 +90,23 @@ public class ApiService
     public Task<List<string>> GetStatusesAsync() => GetList<string>("api/orders/statuses");
     public Task<string?> UpdateOrderStatusAsync(int id, string status) => Send(HttpMethod.Patch, $"api/orders/{id}/status", new { status });
 
+    public event Action? SessionExpired;
+
+    private void CheckSession(HttpResponseMessage response)
+    {
+        if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized || !IsAuthenticated) return;
+        Logout();
+        SessionExpired?.Invoke();
+    }
+
     private async Task<T?> Get<T>(string url)
     {
-        try { return await _http.GetFromJsonAsync<T>(url); }
+        try
+        {
+            var response = await _http.GetAsync(url);
+            CheckSession(response);
+            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<T>() : default;
+        }
         catch (HttpRequestException) { return default; }
     }
 
@@ -105,6 +119,7 @@ public class ApiService
             var request = new HttpRequestMessage(method, url);
             if (body != null) request.Content = JsonContent.Create(body);
             var response = await _http.SendAsync(request);
+            CheckSession(response);
             return response.IsSuccessStatusCode ? null : await ErrorText(response);
         }
         catch (HttpRequestException)
@@ -117,6 +132,7 @@ public class ApiService
     {
         var text = await response.Content.ReadAsStringAsync();
         if (!string.IsNullOrWhiteSpace(text) && !text.TrimStart().StartsWith('{')) return text;
+        if (response.StatusCode == System.Net.HttpStatusCode.BadRequest) return "Проверьте правильность заполнения полей";
         return response.StatusCode switch
         {
             System.Net.HttpStatusCode.Unauthorized => "Требуется вход в аккаунт",

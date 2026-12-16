@@ -32,6 +32,7 @@ public class ReviewsController : ControllerBase
     public async Task<IActionResult> Create(CreateReviewRequest request)
     {
         if (request.Rating is < 1 or > 5) return BadRequest("Оценка должна быть от 1 до 5");
+        if (request.Text?.Length > 2000) return BadRequest("Отзыв не длиннее 2000 символов");
         if (!await _db.Clothings.AnyAsync(c => c.Id == request.ClothingId)) return NotFound();
 
         var userId = User.GetUserId();

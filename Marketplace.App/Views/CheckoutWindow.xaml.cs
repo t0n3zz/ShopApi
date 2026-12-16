@@ -43,23 +43,24 @@ public partial class CheckoutWindow : Window
         var delivery = DeliveryRadio.IsChecked == true;
         if (delivery && string.IsNullOrWhiteSpace(AddressBox.Text))
         {
-            MessageBox.Show("Укажите адрес доставки");
+            Ui.Error("Укажите адрес доставки");
             return;
         }
         if (!delivery && PickupCombo.SelectedItem is not PickupPointModel)
         {
-            MessageBox.Show("Выберите ПВЗ");
+            Ui.Error("Выберите ПВЗ");
             return;
         }
 
+        ConfirmButton.IsEnabled = false;
         var error = await _api.CreateOrderAsync(_lines,
             delivery ? "Delivery" : "Pickup",
             delivery ? AddressBox.Text.Trim() : null,
             delivery ? null : ((PickupPointModel)PickupCombo.SelectedItem).Id,
             _fromCart);
-        if (!Ui.Ok(error)) return;
+        ConfirmButton.IsEnabled = true;
 
-        MessageBox.Show("Заказ оформлен");
+        if (!Ui.Done(error, "Заказ оформлен. Его можно посмотреть в разделе «Мои заказы»")) return;
         DialogResult = true;
     }
 }

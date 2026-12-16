@@ -23,14 +23,21 @@ public static class DeliveryTypes
     public const string Pickup = "Pickup";
     public const string Delivery = "Delivery";
     public const decimal MinDeliverySum = 600;
+    public const decimal MaxOrderSum = 99_999_999;
 }
 
 public static class OrderStatuses
 {
     public const string Created = "Оформлен";
+    public const string InDelivery = "Передан в доставку";
+    public const string ReadyForPickup = "Готов к выдаче";
+    public const string Received = "Получен";
+    public const string Cancelled = "Отменён";
 
     public static readonly string[] All =
     {
-        Created, "В обработке", "Передан в доставку", "Готов к выдаче", "Получен", "Отменён"
+        Created, "В обработке", InDelivery, ReadyForPickup, Received, Cancelled
     };
+
+    public static readonly string[] Final = { Received, Cancelled };
 }

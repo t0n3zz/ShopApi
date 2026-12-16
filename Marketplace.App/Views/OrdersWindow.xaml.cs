@@ -25,11 +25,13 @@ public partial class OrdersWindow : Window
         };
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(int? selectId = null)
     {
         var sort = SortCombo.SelectedIndex == 1 ? "asc" : "desc";
-        OrdersGrid.ItemsSource = await _api.GetOrdersAsync(_allOrders, sort);
-        ItemsGrid.ItemsSource = null;
+        var orders = await _api.GetOrdersAsync(_allOrders, sort);
+        OrdersGrid.ItemsSource = orders;
+        OrdersGrid.SelectedItem = orders.FirstOrDefault(o => o.Id == selectId);
+        if (OrdersGrid.SelectedItem == null) ItemsGrid.ItemsSource = null;
     }
 
     private async void Sort_Changed(object sender, SelectionChangedEventArgs e)
@@ -46,7 +48,15 @@ public partial class OrdersWindow : Window
 
     private async void SaveStatus_Click(object sender, RoutedEventArgs e)
     {
-        if (OrdersGrid.SelectedItem is not OrderModel order || StatusCombo.SelectedItem is not string status) return;
-        if (Ui.Ok(await _api.UpdateOrderStatusAsync(order.Id, status))) await LoadAsync();
+        if (OrdersGrid.SelectedItem is not OrderModel order)
+        {
+            Ui.Error("Выберите заказ в списке");
+            return;
+        }
+        if (StatusCombo.SelectedItem is not string status) return;
+        if (status == "Отменён" && !Ui.Confirm($"Отменить заказ №{order.Id}? Товары вернутся на склад.")) return;
+
+        if (Ui.Done(await _api.UpdateOrderStatusAsync(order.Id, status), $"Статус заказа №{order.Id} изменён на «{status}»"))
+            await LoadAsync(order.Id);
     }
 }

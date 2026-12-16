@@ -30,6 +30,8 @@ public class AuthController : ControllerBase
         var login = request.Login?.Trim() ?? "";
         if (login.Length == 0 || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest("Заполните логин и пароль");
+        if (login.Length > 50) return BadRequest("Логин не длиннее 50 символов");
+        if (request.Password.Length < 4) return BadRequest("Пароль должен быть не короче 4 символов");
         if (request.Password != request.ConfirmPassword)
             return BadRequest("Пароли не совпадают");
         if (await _db.Users.AnyAsync(u => u.Login == login))
@@ -46,7 +48,10 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Login == request.Login);
+        if (string.IsNullOrWhiteSpace(request.Login) || string.IsNullOrEmpty(request.Password))
+            return BadRequest("Заполните логин и пароль");
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Login == request.Login.Trim());
         if (user == null ||
             _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
             return Unauthorized("Неверный логин или пароль");

@@ -109,4 +109,29 @@ public class OrdersTests
         Assert.IsType<BadRequestObjectResult>(await controller.UpdateStatus(orderId, new UpdateStatusRequest("Потерян")));
         Assert.IsType<OkResult>(await controller.UpdateStatus(orderId, new UpdateStatusRequest("Получен")));
     }
+
+    [Fact]
+    public async Task UpdateStatus_Cancel_ReturnsStockAndLocksOrder()
+    {
+        using var db = TestData.CreateDb();
+        var controller = new OrdersController(db).As(1, Roles.Admin);
+        await controller.Create(Pickup(new OrderItemRequest(1, 2)));
+        var orderId = (await db.Orders.SingleAsync()).Id;
+
+        Assert.IsType<OkResult>(await controller.UpdateStatus(orderId, new UpdateStatusRequest(OrderStatuses.Cancelled)));
+        Assert.Equal(5, (await db.Clothings.FindAsync(1))!.StockQuantity);
+        Assert.IsType<BadRequestObjectResult>(await controller.UpdateStatus(orderId, new UpdateStatusRequest("В обработке")));
+    }
+
+    [Fact]
+    public async Task UpdateStatus_WrongStatusForDeliveryType_ReturnsBadRequest()
+    {
+        using var db = TestData.CreateDb();
+        var controller = new OrdersController(db).As(1, Roles.Admin);
+        await controller.Create(Pickup(new OrderItemRequest(1, 1)));
+        var orderId = (await db.Orders.SingleAsync()).Id;
+
+        Assert.IsType<BadRequestObjectResult>(await controller.UpdateStatus(orderId, new UpdateStatusRequest(OrderStatuses.InDelivery)));
+        Assert.IsType<OkResult>(await controller.UpdateStatus(orderId, new UpdateStatusRequest(OrderStatuses.ReadyForPickup)));
+    }
 }

@@ -17,17 +17,32 @@ public partial class FavoritesWindow : Window
 
     private async Task LoadAsync() => FavoritesGrid.ItemsSource = await _api.GetFavoritesAsync();
 
+    private FavoriteModel? Selected()
+    {
+        if (FavoritesGrid.SelectedItem is FavoriteModel item) return item;
+        Ui.Error("Выберите товар в списке");
+        return null;
+    }
+
     private async void MoveToCart_Click(object sender, RoutedEventArgs e)
     {
-        if (FavoritesGrid.SelectedItem is not FavoriteModel item) return;
+        if (Selected() is not { } item) return;
+        if (!item.IsAvailable)
+        {
+            Ui.Error("Товар сейчас недоступен для покупки");
+            return;
+        }
         if (!Ui.Ok(await _api.AddToCartAsync(item.ClothingId, 1))) return;
+
         await _api.RemoveFavoriteAsync(item.ClothingId);
         await LoadAsync();
+        MessageBox.Show($"«{item.Name}» перенесён в корзину", "Готово");
     }
 
     private async void Remove_Click(object sender, RoutedEventArgs e)
     {
-        if (FavoritesGrid.SelectedItem is not FavoriteModel item) return;
-        if (Ui.Ok(await _api.RemoveFavoriteAsync(item.ClothingId))) await LoadAsync();
+        if (Selected() is not { } item) return;
+        if (Ui.Done(await _api.RemoveFavoriteAsync(item.ClothingId), $"«{item.Name}» удалён из избранного"))
+            await LoadAsync();
     }
 }

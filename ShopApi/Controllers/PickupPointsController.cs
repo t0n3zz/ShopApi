@@ -21,8 +21,8 @@ public class PickupPointsController : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Create(PickupPointRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Address))
-            return BadRequest("Укажите название и адрес");
+        var error = Validate(request);
+        if (error != null) return BadRequest(error);
 
         var point = new PickupPoint { Name = request.Name.Trim(), Address = request.Address.Trim() };
         _db.PickupPoints.Add(point);
@@ -34,8 +34,8 @@ public class PickupPointsController : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Update(int id, PickupPointRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Address))
-            return BadRequest("Укажите название и адрес");
+        var error = Validate(request);
+        if (error != null) return BadRequest(error);
         var point = await _db.PickupPoints.FindAsync(id);
         if (point == null) return NotFound();
 
@@ -57,5 +57,14 @@ public class PickupPointsController : ControllerBase
         _db.PickupPoints.Remove(point);
         await _db.SaveChangesAsync();
         return Ok();
+    }
+
+    private static string? Validate(PickupPointRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Address))
+            return "Укажите название и адрес";
+        if (request.Name.Trim().Length > 100 || request.Address.Trim().Length > 300)
+            return "Название не длиннее 100 символов, адрес не длиннее 300";
+        return null;
     }
 }

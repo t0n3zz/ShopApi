@@ -21,7 +21,8 @@ public class CategoriesController : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Create(CategoryRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("Укажите название");
+        var error = await Validate(request, null);
+        if (error != null) return BadRequest(error);
 
         var category = new Category { Name = request.Name.Trim() };
         _db.Categories.Add(category);
@@ -33,12 +34,22 @@ public class CategoriesController : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Update(int id, CategoryRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("Укажите название");
+        var error = await Validate(request, id);
+        if (error != null) return BadRequest(error);
         var category = await _db.Categories.FindAsync(id);
         if (category == null) return NotFound();
 
         category.Name = request.Name.Trim();
         await _db.SaveChangesAsync();
         return Ok(category);
+    }
+
+    private async Task<string?> Validate(CategoryRequest request, int? id)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name)) return "Укажите название";
+        var name = request.Name.Trim();
+        if (name.Length > 100) return "Название не длиннее 100 символов";
+        if (await _db.Categories.AnyAsync(c => c.Name == name && c.Id != id)) return "Такая категория уже есть";
+        return null;
     }
 }

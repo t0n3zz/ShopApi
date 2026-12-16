@@ -16,7 +16,9 @@ public class ProductModel
     public string CategoryName { get; set; } = "";
     public double AverageRating { get; set; }
 
-    public string? ImageUrl => string.IsNullOrEmpty(ImagePath) ? null : ApiService.BaseUrl + ImagePath;
+    public const string NoPhotoUrl = ApiService.BaseUrl + "/images/no-photo.png";
+
+    public string ImageUrl => ImagePath?.StartsWith('/') == true ? ApiService.BaseUrl + ImagePath : NoPhotoUrl;
     public bool CanBuy => IsAvailable && StockQuantity > 0;
     public string StockText => !IsAvailable ? "Недоступен" : StockQuantity > 0 ? $"В наличии: {StockQuantity} шт." : "Нет в наличии";
     public string PackText => PackQuantity.HasValue ? $"В упаковке: {PackQuantity} шт." : "";
