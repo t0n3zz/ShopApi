@@ -1,0 +1,14 @@
+<Window x:Class="Marketplace.App.Views.CheckoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Оформление заказа" Height="320" Width="420" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="15">
+        <TextBlock x:Name="TotalText" FontWeight="Bold" Margin="0,0,0,10"/>
+        <RadioButton x:Name="PickupRadio" Content="Самовывоз из ПВЗ" IsChecked="True" Checked="Delivery_Changed"/>
+        <ComboBox x:Name="PickupCombo" DisplayMemberPath="Display" Margin="20,5,0,10"/>
+        <RadioButton x:Name="DeliveryRadio" Content="Доставка по адресу" Checked="Delivery_Changed"/>
+        <TextBox x:Name="AddressBox" Margin="20,5,0,5" IsEnabled="False"/>
+        <TextBlock x:Name="DeliveryHint" Foreground="Gray" TextWrapping="Wrap"/>
+        <Button Content="Оформить" Click="Confirm_Click" HorizontalAlignment="Right" Padding="15,3" Margin="0,15,0,0"/>
+    </StackPanel>
+</Window>

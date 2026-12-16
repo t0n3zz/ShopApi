@@ -1,0 +1,50 @@
+<Window x:Class="Marketplace.App.Views.OrdersWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Заказы" Height="600" Width="900" WindowStartupLocation="CenterOwner">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="200"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Сортировка:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="SortCombo" Width="150" Margin="5,0" SelectedIndex="0" SelectionChanged="Sort_Changed">
+                <ComboBoxItem>Сначала новые</ComboBoxItem>
+                <ComboBoxItem>Сначала старые</ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
+
+        <DataGrid x:Name="OrdersGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="Order_Selected">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="№" Binding="{Binding Id}" Width="50"/>
+                <DataGridTextColumn Header="Дата" Binding="{Binding LocalDate, StringFormat='dd.MM.yyyy HH:mm'}" Width="120"/>
+                <DataGridTextColumn x:Name="UserColumn" Header="Покупатель" Binding="{Binding UserLogin}" Width="100"/>
+                <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="130"/>
+                <DataGridTextColumn Header="Сумма" Binding="{Binding TotalPrice, StringFormat='{}{0:N2} ₽'}" Width="100"/>
+                <DataGridTextColumn Header="Получение" Binding="{Binding Destination}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock Grid.Row="2" Text="Состав заказа" FontWeight="Bold" Margin="0,10,0,5"/>
+
+        <DataGrid x:Name="ItemsGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Товар" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="Количество" Binding="{Binding Quantity}" Width="90"/>
+                <DataGridTextColumn Header="Цена при покупке" Binding="{Binding PriceAtPurchase, StringFormat='{}{0:N2} ₽'}" Width="130"/>
+                <DataGridTextColumn Header="Сумма" Binding="{Binding Total, StringFormat='{}{0:N2} ₽'}" Width="100"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel x:Name="StatusPanel" Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock Text="Новый статус:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="StatusCombo" Width="180" Margin="5,0"/>
+            <Button Content="Сохранить статус" Click="SaveStatus_Click" Padding="10,0"/>
+        </StackPanel>
+    </Grid>
+</Window>
