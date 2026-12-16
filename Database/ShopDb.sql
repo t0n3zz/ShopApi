@@ -1,4 +1,4 @@
-IF DB_ID(N'ShopDb') IS NULL
+﻿IF DB_ID(N'ShopDb') IS NULL
     CREATE DATABASE ShopDb;
 GO
 

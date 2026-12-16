@@ -39,7 +39,7 @@ public class CartController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Add(AddToCartRequest request)
     {
-        if (request.Quantity <= 0) return BadRequest("Количество должно быть больше нуля");
+        if (request.Quantity is <= 0 or > 1000) return BadRequest("Количество должно быть от 1 до 1000");
         var userId = User.GetUserId();
         var product = await _db.Clothings.FindAsync(request.ClothingId);
         if (product == null || !product.IsAvailable) return BadRequest("Товар недоступен");

@@ -10,7 +10,7 @@
                     <ColumnDefinition Width="300"/>
                 </Grid.ColumnDefinitions>
 
-                <DataGrid x:Name="ProductsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="Product_Selected">
+                <DataGrid x:Name="ProductsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="Product_Selected">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="*"/>
                         <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="100"/>
@@ -22,7 +22,7 @@
 
                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
                     <TextBlock Text="Название"/>
-                    <TextBox x:Name="NameBox"/>
+                    <TextBox x:Name="NameBox" MaxLength="200"/>
                     <TextBlock Text="Цена"/>
                     <TextBox x:Name="PriceBox"/>
                     <TextBlock Text="Описание"/>
@@ -30,7 +30,7 @@
                     <TextBlock Text="Категория"/>
                     <ComboBox x:Name="ProductCategoryCombo" DisplayMemberPath="Name"/>
                     <TextBlock Text="Изображение (например /images/hoodie.jpg)"/>
-                    <TextBox x:Name="ImageBox"/>
+                    <TextBox x:Name="ImageBox" MaxLength="260"/>
                     <TextBlock Text="Штук в упаковке (пусто, если не упаковка)"/>
                     <TextBox x:Name="PackBox"/>
                     <TextBlock Text="Количество на складе"/>
@@ -50,10 +50,10 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="300"/>
                 </Grid.ColumnDefinitions>
-                <ListBox x:Name="CategoriesList" DisplayMemberPath="Name" SelectionChanged="Category_Selected"/>
+                <ListBox x:Name="CategoriesList" DisplayMemberPath="Name" SelectionMode="Single" SelectionChanged="Category_Selected"/>
                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
                     <TextBlock Text="Название"/>
-                    <TextBox x:Name="CategoryNameBox"/>
+                    <TextBox x:Name="CategoryNameBox" MaxLength="100"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="Добавить" Click="AddCategory_Click" Padding="10,3" Margin="0,0,5,0"/>
                         <Button Content="Сохранить" Click="SaveCategory_Click" Padding="10,3"/>
@@ -71,9 +71,9 @@
                 <ListBox x:Name="PointsList" DisplayMemberPath="Display" SelectionChanged="Point_Selected"/>
                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
                     <TextBlock Text="Название"/>
-                    <TextBox x:Name="PointNameBox"/>
+                    <TextBox x:Name="PointNameBox" MaxLength="100"/>
                     <TextBlock Text="Адрес"/>
-                    <TextBox x:Name="PointAddressBox"/>
+                    <TextBox x:Name="PointAddressBox" MaxLength="300"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="Добавить" Click="AddPoint_Click" Padding="10,3" Margin="0,0,5,0"/>
                         <Button Content="Сохранить" Click="SavePoint_Click" Padding="10,3" Margin="0,0,5,0"/>

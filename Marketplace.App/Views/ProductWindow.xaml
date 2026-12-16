@@ -43,7 +43,7 @@
                     <ComboBoxItem>4</ComboBoxItem>
                     <ComboBoxItem>5</ComboBoxItem>
                 </ComboBox>
-                <TextBox x:Name="ReviewBox" Width="300" Margin="5,0"/>
+                <TextBox x:Name="ReviewBox" Width="300" Margin="5,0" MaxLength="2000"/>
                 <Button Content="Оставить отзыв" Click="AddReview_Click" Padding="5,0"/>
             </StackPanel>
             <Button x:Name="DeleteReviewButton" Content="Удалить выбранный отзыв" Click="DeleteReview_Click"

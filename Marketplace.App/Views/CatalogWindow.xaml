@@ -41,7 +41,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="140"/>
                         </Grid.ColumnDefinitions>
-                        <Image Source="{Binding ImageUrl, TargetNullValue={x:Null}}" Width="80" Height="80"/>
+                        <Image Source="{Binding ImageUrl}" Width="80" Height="80" ImageFailed="Image_Failed"/>
                         <StackPanel Grid.Column="1" Margin="10,0">
                             <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14"/>
                             <TextBlock Text="{Binding CategoryName, StringFormat='Категория: {0}'}"/>

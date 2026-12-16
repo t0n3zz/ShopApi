@@ -37,7 +37,27 @@ public class AuthAndReviewsTests
     public async Task Register_DuplicateLogin_ReturnsBadRequest()
     {
         using var db = TestData.CreateDb();
-        var result = await Auth(db).Register(new RegisterRequest("user", "1", "1"));
+        var result = await Auth(db).Register(new RegisterRequest("user", "1234", "1234"));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Register_ShortPassword_ReturnsBadRequest()
+    {
+        using var db = TestData.CreateDb();
+        var result = await Auth(db).Register(new RegisterRequest("new", "123", "123"));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Theory]
+    [InlineData(-100, null)]
+    [InlineData(500, 100)]
+    public async Task Products_InvalidPriceFilter_ReturnsBadRequest(int min, int? max)
+    {
+        using var db = TestData.CreateDb();
+        var result = await new ProductsController(db).GetAll(null, null, min, max);
 
         Assert.IsType<BadRequestObjectResult>(result);
     }

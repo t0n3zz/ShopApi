@@ -19,7 +19,7 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> Create(CreateOrderRequest request)
     {
         if (request.Items == null || request.Items.Count == 0) return BadRequest("Заказ пуст");
-        if (request.Items.Any(i => i.Quantity <= 0)) return BadRequest("Количество должно быть больше нуля");
+        if (request.Items.Any(i => i.Quantity is <= 0 or > 1000)) return BadRequest("Количество товара должно быть от 1 до 1000");
 
         var userId = User.GetUserId();
         var ids = request.Items.Select(i => i.ClothingId).Distinct().ToList();
@@ -30,8 +30,10 @@ public class OrdersController : ControllerBase
         foreach (var item in request.Items.GroupBy(i => i.ClothingId))
         {
             var quantity = item.Sum(i => i.Quantity);
-            if (!products.TryGetValue(item.Key, out var product) || !product.IsAvailable)
-                return BadRequest("Товар недоступен для покупки");
+            if (!products.TryGetValue(item.Key, out var product))
+                return BadRequest("Товар не найден");
+            if (!product.IsAvailable)
+                return BadRequest($"Товар «{product.Name}» сейчас недоступен для покупки");
             if (product.StockQuantity < quantity)
                 return BadRequest($"Недостаточно товара «{product.Name}» на складе (осталось {product.StockQuantity})");
 
@@ -39,6 +41,7 @@ public class OrdersController : ControllerBase
         }
 
         order.TotalPrice = order.Items.Sum(i => i.PriceAtPurchase * i.Quantity);
+        if (order.TotalPrice > DeliveryTypes.MaxOrderSum) return BadRequest("Слишком большая сумма заказа");
 
         if (request.DeliveryType == DeliveryTypes.Delivery)
         {
@@ -46,6 +49,8 @@ public class OrdersController : ControllerBase
                 return BadRequest($"Доставка доступна для заказов от {DeliveryTypes.MinDeliverySum} ₽, выберите ПВЗ");
             if (string.IsNullOrWhiteSpace(request.DeliveryAddress))
                 return BadRequest("Укажите адрес доставки");
+            if (request.DeliveryAddress.Trim().Length > 300)
+                return BadRequest("Адрес не длиннее 300 символов");
             order.DeliveryType = DeliveryTypes.Delivery;
             order.DeliveryAddress = request.DeliveryAddress.Trim();
         }
@@ -103,8 +108,21 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> UpdateStatus(int id, UpdateStatusRequest request)
     {
         if (!OrderStatuses.All.Contains(request.Status)) return BadRequest("Неизвестный статус");
-        var order = await _db.Orders.FindAsync(id);
+        var order = await _db.Orders.Include(o => o.Items).ThenInclude(i => i.Clothing).FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound();
+        if (order.Status == request.Status) return BadRequest("У заказа уже этот статус");
+        if (OrderStatuses.Final.Contains(order.Status))
+            return BadRequest($"Заказ в статусе «{order.Status}» изменить нельзя");
+        if (request.Status == OrderStatuses.Created)
+            return BadRequest("Вернуть заказ в статус «Оформлен» нельзя");
+        if (request.Status == OrderStatuses.InDelivery && order.DeliveryType != DeliveryTypes.Delivery)
+            return BadRequest("Статус «Передан в доставку» только для заказов с доставкой");
+        if (request.Status == OrderStatuses.ReadyForPickup && order.DeliveryType != DeliveryTypes.Pickup)
+            return BadRequest("Статус «Готов к выдаче» только для заказов с самовывозом");
+
+        if (request.Status == OrderStatuses.Cancelled)
+            foreach (var item in order.Items)
+                item.Clothing.StockQuantity += item.Quantity;
 
         order.Status = request.Status;
         await _db.SaveChangesAsync();
