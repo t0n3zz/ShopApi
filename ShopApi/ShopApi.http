@@ -1,0 +1,14 @@
+@host = http://localhost:5179
+
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "login": "admin", "password": "admin123" }
+
+###
+
+GET {{host}}/api/clothing?search=Фут&minPrice=100&maxPrice=1000
+
+###
+
+GET {{host}}/api/reviews/1

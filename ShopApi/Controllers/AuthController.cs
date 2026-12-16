@@ -1,4 +1,3 @@
-﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +16,7 @@ public class AuthController : ControllerBase
 {
     private readonly ShopDbContext _db;
     private readonly SymmetricSecurityKey _key;
+    private readonly PasswordHasher<User> _hasher = new();
 
     public AuthController(ShopDbContext db, SymmetricSecurityKey key)
     {
@@ -25,44 +25,33 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    [AllowAnonymous]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
-        if (await _db.Users.AnyAsync(u => u.Login == request.Login))
-            return BadRequest(new { message = "Логин уже занят" });
+        var login = request.Login?.Trim() ?? "";
+        if (login.Length == 0 || string.IsNullOrWhiteSpace(request.Password))
+            return BadRequest("Заполните логин и пароль");
+        if (request.Password != request.ConfirmPassword)
+            return BadRequest("Пароли не совпадают");
+        if (await _db.Users.AnyAsync(u => u.Login == login))
+            return BadRequest("Логин уже занят");
 
-        var hasher = new PasswordHasher<User>();
-        var user = new User
-        {
-            Login = request.Login,
-            Phone = request.Phone,
-            Address = request.Address,
-            Role = "User"
-        };
-        user.PasswordHash = hasher.HashPassword(user, request.Password);
+        var user = new User { Login = login, Role = Roles.User };
+        user.PasswordHash = _hasher.HashPassword(user, request.Password);
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        return Ok(new { message = "Пользователь зарегистрирован" });
+        return Ok();
     }
 
     [HttpPost("login")]
-    [AllowAnonymous]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Login == request.Login);
-        if (user == null) return Unauthorized();
+        if (user == null ||
+            _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+            return Unauthorized("Неверный логин или пароль");
 
-        var hasher = new PasswordHasher<User>();
-        if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password)
-            == PasswordVerificationResult.Failed)
-            return Unauthorized();
-
-        return Ok(new
-        {
-            access_token = CreateToken(user),
-            token_type = "Bearer"
-        });
+        return Ok(new { access_token = CreateToken(user), login = user.Login, role = user.Role });
     }
 
     private string CreateToken(User user)

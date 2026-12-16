@@ -1,0 +1,101 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ShopApi.Data;
+using ShopApi.DTO;
+using ShopApi.Models;
+
+namespace ShopApi.Controllers;
+
+[ApiController]
+[Route("api/clothing")]
+public class ProductsController : ControllerBase
+{
+    private readonly ShopDbContext _db;
+    public ProductsController(ShopDbContext db) => _db = db;
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll(string? search, int? categoryId, decimal? minPrice, decimal? maxPrice)
+    {
+        var query = _db.Clothings.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(c => c.Name.Contains(search));
+        if (categoryId.HasValue)
+            query = query.Where(c => c.CategoryId == categoryId);
+        if (minPrice.HasValue)
+            query = query.Where(c => c.Price >= minPrice);
+        if (maxPrice.HasValue)
+            query = query.Where(c => c.Price <= maxPrice);
+
+        return Ok(await Project(query.OrderBy(c => c.Name)).ToListAsync());
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var product = await Project(_db.Clothings.Where(c => c.Id == id)).FirstOrDefaultAsync();
+        return product == null ? NotFound() : Ok(product);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Create(ProductRequest request)
+    {
+        var product = new Clothing();
+        var error = await Apply(product, request);
+        if (error != null) return BadRequest(error);
+
+        _db.Clothings.Add(product);
+        await _db.SaveChangesAsync();
+        return Ok(new { product.Id });
+    }
+
+    [HttpPut("{id}")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Update(int id, ProductRequest request)
+    {
+        var product = await _db.Clothings.FindAsync(id);
+        if (product == null) return NotFound();
+
+        var error = await Apply(product, request);
+        if (error != null) return BadRequest(error);
+
+        await _db.SaveChangesAsync();
+        return Ok();
+    }
+
+    private async Task<string?> Apply(Clothing product, ProductRequest r)
+    {
+        if (string.IsNullOrWhiteSpace(r.Name)) return "Укажите название";
+        if (r.Price <= 0) return "Цена должна быть больше нуля";
+        if (r.StockQuantity < 0) return "Остаток не может быть отрицательным";
+        if (r.PackQuantity is <= 0) return "Количество в упаковке должно быть больше нуля";
+        if (!await _db.Categories.AnyAsync(c => c.Id == r.CategoryId)) return "Категория не найдена";
+
+        product.Name = r.Name.Trim();
+        product.Price = r.Price;
+        product.Description = r.Description ?? "";
+        product.CategoryId = r.CategoryId;
+        product.ImagePath = string.IsNullOrWhiteSpace(r.ImagePath) ? null : r.ImagePath.Trim();
+        product.PackQuantity = r.PackQuantity;
+        product.StockQuantity = r.StockQuantity;
+        product.IsAvailable = r.IsAvailable;
+        return null;
+    }
+
+    private static IQueryable<object> Project(IQueryable<Clothing> query) => query.Select(c => new
+    {
+        c.Id,
+        c.Name,
+        c.Price,
+        c.Description,
+        c.ImagePath,
+        c.PackQuantity,
+        c.StockQuantity,
+        c.IsAvailable,
+        c.CategoryId,
+        CategoryName = c.Category.Name,
+        AverageRating = c.Reviews.Average(r => (double?)r.Rating) ?? 0
+    });
+}

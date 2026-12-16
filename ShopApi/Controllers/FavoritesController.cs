@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ShopApi.Data;
@@ -14,16 +14,13 @@ public class FavoritesController : ControllerBase
     private readonly ShopDbContext _db;
     public FavoritesController(ShopDbContext db) => _db = db;
 
-    private int GetUserId() => int.Parse(User.FindFirst("sub")!.Value);
-
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
         var favorites = await _db.Favorites
             .Where(f => f.UserId == userId)
-            .Include(f => f.Clothing)
-            .Select(f => new { f.Id, f.ClothingId, f.Clothing.Name, f.Clothing.Price })
+            .Select(f => new { f.Id, f.ClothingId, f.Clothing.Name, f.Clothing.Price, f.Clothing.IsAvailable })
             .ToListAsync();
         return Ok(favorites);
     }
@@ -31,24 +28,25 @@ public class FavoritesController : ControllerBase
     [HttpPost("{clothingId}")]
     public async Task<IActionResult> Add(int clothingId)
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
+        if (!await _db.Clothings.AnyAsync(c => c.Id == clothingId)) return NotFound();
         if (await _db.Favorites.AnyAsync(f => f.UserId == userId && f.ClothingId == clothingId))
-            return BadRequest("Уже в избранном");
+            return BadRequest("Товар уже в избранном");
 
         _db.Favorites.Add(new Favorite { UserId = userId, ClothingId = clothingId });
         await _db.SaveChangesAsync();
-        return Ok(new { message = "Добавлено в избранное" });
+        return Ok();
     }
 
     [HttpDelete("{clothingId}")]
     public async Task<IActionResult> Remove(int clothingId)
     {
-        var userId = GetUserId();
-        var fav = await _db.Favorites.FirstOrDefaultAsync(f => f.UserId == userId && f.ClothingId == clothingId);
-        if (fav == null) return NotFound();
+        var userId = User.GetUserId();
+        var favorite = await _db.Favorites.FirstOrDefaultAsync(f => f.UserId == userId && f.ClothingId == clothingId);
+        if (favorite == null) return NotFound();
 
-        _db.Favorites.Remove(fav);
+        _db.Favorites.Remove(favorite);
         await _db.SaveChangesAsync();
-        return Ok(new { message = "Удалено из избранного" });
+        return Ok();
     }
 }
