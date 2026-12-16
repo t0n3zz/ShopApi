@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ShopApi.Data;
@@ -15,51 +15,42 @@ public class ReviewsController : ControllerBase
     public ReviewsController(ShopDbContext db) => _db = db;
 
     [HttpGet("{clothingId}")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetForClothing(int clothingId)
     {
         var reviews = await _db.Reviews
             .Where(r => r.ClothingId == clothingId)
-            .Include(r => r.User)
+            .OrderByDescending(r => r.CreatedAt)
             .Select(r => new { r.Id, r.Rating, r.Text, r.CreatedAt, UserName = r.User.Login })
             .ToListAsync();
 
-        var avg = reviews.Any() ? reviews.Average(r => r.Rating) : 0;
-        return Ok(new { AverageRating = avg, Reviews = reviews });
+        var average = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0;
+        return Ok(new { AverageRating = average, Reviews = reviews });
     }
 
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> Create(CreateReviewRequest request)
     {
-        var userId = int.Parse(User.FindFirst("sub")!.Value);
+        if (request.Rating is < 1 or > 5) return BadRequest("Оценка должна быть от 1 до 5");
+        if (!await _db.Clothings.AnyAsync(c => c.Id == request.ClothingId)) return NotFound();
 
+        var userId = User.GetUserId();
         if (await _db.Reviews.AnyAsync(r => r.UserId == userId && r.ClothingId == request.ClothingId))
-            return BadRequest("Вы (ты) уже оставил (и) отзыв на этот товар");
+            return BadRequest("Вы уже оставили отзыв на этот товар");
 
         _db.Reviews.Add(new Review
         {
             UserId = userId,
             ClothingId = request.ClothingId,
             Rating = request.Rating,
-            Text = request.Text
+            Text = request.Text ?? ""
         });
         await _db.SaveChangesAsync();
-
-        // Обновляем среднюю оценку у товара
-        var avg = await _db.Reviews.Where(r => r.ClothingId == request.ClothingId).AverageAsync(r => r.Rating);
-        var clothing = await _db.Clothings.FindAsync(request.ClothingId);
-        if (clothing != null)
-        {
-            clothing.AverageRating = avg;
-            await _db.SaveChangesAsync();
-        }
-
-        return Ok(new { message = "Отзыв добавлен" });
+        return Ok();
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         var review = await _db.Reviews.FindAsync(id);
@@ -67,6 +58,6 @@ public class ReviewsController : ControllerBase
 
         _db.Reviews.Remove(review);
         await _db.SaveChangesAsync();
-        return Ok(new { message = "Отзыв удален" });
+        return Ok();
     }
 }

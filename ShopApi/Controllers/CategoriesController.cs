@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ShopApi.Data;
@@ -15,26 +15,29 @@ public class CategoriesController : ControllerBase
     public CategoriesController(ShopDbContext db) => _db = db;
 
     [HttpGet]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetAll() => Ok(await _db.Categories.ToListAsync());
+    public async Task<IActionResult> GetAll() => Ok(await _db.Categories.OrderBy(c => c.Name).ToListAsync());
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Create(CreateCategoryRequest request)
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Create(CategoryRequest request)
     {
-        var category = new Category { Name = request.Name };
+        if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("Укажите название");
+
+        var category = new Category { Name = request.Name.Trim() };
         _db.Categories.Add(category);
         await _db.SaveChangesAsync();
         return Ok(category);
     }
 
     [HttpPut("{id}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Update(int id, CreateCategoryRequest request)
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Update(int id, CategoryRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("Укажите название");
         var category = await _db.Categories.FindAsync(id);
         if (category == null) return NotFound();
-        category.Name = request.Name;
+
+        category.Name = request.Name.Trim();
         await _db.SaveChangesAsync();
         return Ok(category);
     }
